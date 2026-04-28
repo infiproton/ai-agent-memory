@@ -2,23 +2,84 @@ package com.infiproton.ai.memory.service;
 
 import com.infiproton.ai.memory.dto.ChatRequest;
 import com.infiproton.ai.memory.dto.ChatResponse;
+import com.infiproton.ai.memory.entity.ChatMessage;
+import com.infiproton.ai.memory.repository.ChatMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ChatService {
 
     private final ChatClient chatClient;
+    private final ConversationService conversationService;
+    private final ChatMessageRepository chatMessageRepository;
 
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
-        String aiResponse = chatClient.prompt()
-                .user(chatRequest.getMessage())
+        UUID conversationId = chatRequest.getConversationId();
+        String userId = "john.doe";
+
+        // 1. create conversation if needed
+        if (conversationId == null) {
+            conversationId = conversationService.createConversation(userId);
+        }
+
+        // 2. save user message
+        saveChatMessage(conversationId, "USER", chatRequest.getMessage());
+
+        // 3. fetch last N messages
+        List<ChatMessage> lastMessages = fetchRecentMessages(conversationId);
+
+        // 4. build prompt
+        List<Message> promptMessages = new ArrayList<>();
+        for (ChatMessage msg : lastMessages) {
+            if ("USER".equals(msg.getRole())) {
+                promptMessages.add(new UserMessage(msg.getContent()));
+            } else {
+                promptMessages.add(new AssistantMessage(msg.getContent()));
+            }
+        }
+        Prompt inputPrompt = new Prompt(promptMessages);
+
+        // 5. call LLM
+        String aiResponse = chatClient.prompt(inputPrompt)
                 .call()
                 .content();
 
-        return new ChatResponse(aiResponse);
+        // 6. save assistant message
+        saveChatMessage(conversationId, "ASSISTANT", aiResponse);
+
+        return new ChatResponse(conversationId, aiResponse);
+    }
+
+    private List<ChatMessage> fetchRecentMessages(UUID conversationId){
+        List<ChatMessage> allMessages =
+                chatMessageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
+
+        return allMessages.stream()
+                .skip(Math.max(0, allMessages.size() - 4))
+                .toList();
+    }
+
+    private void saveChatMessage(UUID conversationId, String role, String content) {
+        ChatMessage userMsg = new ChatMessage();
+        userMsg.setId(UUID.randomUUID());
+        userMsg.setConversationId(conversationId);
+        userMsg.setRole(role);
+        userMsg.setContent(content);
+        userMsg.setCreatedAt(LocalDateTime.now());
+
+        chatMessageRepository.save(userMsg);
     }
 }
