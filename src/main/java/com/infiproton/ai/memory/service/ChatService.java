@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,6 +25,9 @@ public class ChatService {
     private final ChatClient chatClient;
     private final ConversationService conversationService;
     private final ChatMessageRepository chatMessageRepository;
+
+    private final PersonaExtractionService personaExtractionService;
+    private final PersonaService personaService;
 
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
@@ -60,7 +64,25 @@ public class ChatService {
         // 6. save assistant message
         saveChatMessage(conversationId, "ASSISTANT", aiResponse);
 
+        // 7. update memory
+        updateMemory(userId, conversationId);
+
         return new ChatResponse(conversationId, aiResponse);
+    }
+
+    private void updateMemory(String userId, UUID conversationId) {
+
+        List<ChatMessage> allMessages =
+                chatMessageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
+
+        if(!allMessages.isEmpty()) {
+            List<ChatMessage> userMessages = allMessages.stream()
+                    .filter(m -> "USER".equals(m.getRole()))
+                    .toList();
+
+            Map<String, String> personaData = personaExtractionService.extract(userMessages);
+            personaService.save(userId, personaData);
+        }
     }
 
     private List<ChatMessage> fetchRecentMessages(UUID conversationId){
