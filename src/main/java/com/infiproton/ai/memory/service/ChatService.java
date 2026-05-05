@@ -31,6 +31,9 @@ public class ChatService {
     private final PersonaService personaService;
     private final PersonaAdvisor personaAdvisor;
 
+    private final SummaryExtractionService summaryExtractionService;
+    private final EpisodicMemoryService episodicMemoryService;
+
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
         UUID conversationId = chatRequest.getConversationId();
@@ -86,6 +89,9 @@ public class ChatService {
 
             Map<String, String> personaData = personaExtractionService.extract(userMessages);
             personaService.save(userId, personaData);
+
+            String conversationSummary = summaryExtractionService.summarize(allMessages);
+            episodicMemoryService.save(conversationId, userId, conversationSummary);
         }
     }
 
