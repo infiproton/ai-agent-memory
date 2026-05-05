@@ -1,6 +1,7 @@
 package com.infiproton.ai.memory.service;
 
 import com.infiproton.ai.memory.advisors.PersonaAdvisor;
+import com.infiproton.ai.memory.advisors.SummaryAdvisor;
 import com.infiproton.ai.memory.dto.ChatRequest;
 import com.infiproton.ai.memory.dto.ChatResponse;
 import com.infiproton.ai.memory.entity.ChatMessage;
@@ -33,6 +34,7 @@ public class ChatService {
 
     private final SummaryExtractionService summaryExtractionService;
     private final EpisodicMemoryService episodicMemoryService;
+    private final SummaryAdvisor summaryAdvisor;
 
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
@@ -64,7 +66,7 @@ public class ChatService {
         // 5. call LLM
         String aiResponse = chatClient.prompt(inputPrompt)
                 .advisors(advisor -> advisor.param("userId", userId))
-                .advisors(personaAdvisor)
+                .advisors(personaAdvisor, summaryAdvisor)
                 .call()
                 .content();
 

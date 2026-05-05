@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -17,6 +18,21 @@ public class EpisodicMemoryService {
     private final EmbeddingModel embeddingModel;
     private final ConversationSummaryRepository repo;
     private final JdbcTemplate jdbcTemplate;
+
+    public List<ConversationSummary> findSimilar(String userId, float[] queryEmbedding) {
+
+        List<Object[]> rows = repo.findTopSimilar(userId, queryEmbedding);
+
+        return rows.stream().map(r -> {
+            ConversationSummary cs = new ConversationSummary();
+            cs.setConversationId(UUID.fromString(r[0].toString()));
+            cs.setUserId((String) r[1]);
+            cs.setSummary((String) r[2]);
+
+            return cs;
+        }).toList();
+
+    }
 
     public void save(UUID conversationId, String userId, String summary) {
 
