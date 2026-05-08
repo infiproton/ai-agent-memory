@@ -1,6 +1,7 @@
 package com.infiproton.ai.memory.service;
 
 import com.infiproton.ai.memory.advisors.PersonaAdvisor;
+import com.infiproton.ai.memory.advisors.SemanticFactAdvisor;
 import com.infiproton.ai.memory.advisors.SummaryAdvisor;
 import com.infiproton.ai.memory.dto.ChatRequest;
 import com.infiproton.ai.memory.dto.ChatResponse;
@@ -38,6 +39,7 @@ public class ChatService {
 
     private final SemanticExtractionService semanticExtractionService;
     private final SemanticMemoryService semanticMemoryService;
+    private final SemanticFactAdvisor semanticFactAdvisor;
 
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
@@ -69,7 +71,7 @@ public class ChatService {
         // 5. call LLM
         String aiResponse = chatClient.prompt(inputPrompt)
                 .advisors(advisor -> advisor.param("userId", userId))
-                .advisors(personaAdvisor, summaryAdvisor)
+                .advisors(personaAdvisor, summaryAdvisor, semanticFactAdvisor)
                 .call()
                 .content();
 

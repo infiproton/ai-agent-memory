@@ -49,11 +49,7 @@ public class SummaryAdvisor implements CallAdvisor {
 
         ChatClientRequest newRequest = chatClientRequest.mutate().prompt(newPrompt).build();
 
-        newPrompt.getSystemMessages().forEach(m -> {
-            System.out.println("[" + m.getMessageType() + "]");
-            System.out.println(m.getText());
-            System.out.println("----------------------------------");
-        });
+
 
         return callAdvisorChain.nextCall(newRequest);
     }
