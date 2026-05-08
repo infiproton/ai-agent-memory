@@ -36,6 +36,9 @@ public class ChatService {
     private final EpisodicMemoryService episodicMemoryService;
     private final SummaryAdvisor summaryAdvisor;
 
+    private final SemanticExtractionService semanticExtractionService;
+    private final SemanticMemoryService semanticMemoryService;
+
     public ChatResponse getResponse(ChatRequest chatRequest) {
 
         UUID conversationId = chatRequest.getConversationId();
@@ -94,6 +97,9 @@ public class ChatService {
 
             String conversationSummary = summaryExtractionService.summarize(allMessages);
             episodicMemoryService.save(conversationId, userId, conversationSummary);
+
+            List<String> facts = semanticExtractionService.extractFacts(userMessages);
+            semanticMemoryService.save(userId, facts);
         }
     }
 

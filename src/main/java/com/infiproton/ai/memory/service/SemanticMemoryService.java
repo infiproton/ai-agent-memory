@@ -1,0 +1,35 @@
+package com.infiproton.ai.memory.service;
+
+import com.infiproton.ai.memory.entity.SemanticMemory;
+import com.infiproton.ai.memory.repository.SemanticMemoryRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class SemanticMemoryService {
+    private final EmbeddingModel embeddingModel;
+    private final SemanticMemoryRepository repo;
+
+    public void save(String userId, List<String> statements) {
+
+        for (String stmt : statements) {
+            float[] embedding = embeddingModel.embed(stmt);
+
+            SemanticMemory entity = SemanticMemory.builder()
+                    .id(UUID.randomUUID())
+                    .userId(userId)
+                    .statement(stmt)
+                    .embedding(embedding)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            repo.save(entity);
+        }
+    }
+
+}
