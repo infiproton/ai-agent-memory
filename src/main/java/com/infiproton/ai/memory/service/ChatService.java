@@ -3,6 +3,7 @@ package com.infiproton.ai.memory.service;
 import com.infiproton.ai.memory.advisors.PersonaAdvisor;
 import com.infiproton.ai.memory.advisors.SemanticFactAdvisor;
 import com.infiproton.ai.memory.advisors.SummaryAdvisor;
+import com.infiproton.ai.memory.dto.ChatCompletedEvent;
 import com.infiproton.ai.memory.dto.ChatRequest;
 import com.infiproton.ai.memory.dto.ChatResponse;
 import com.infiproton.ai.memory.entity.ChatMessage;
@@ -13,6 +14,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,6 +30,8 @@ public class ChatService {
     private final ChatClient chatClient;
     private final ConversationService conversationService;
     private final ChatMessageRepository chatMessageRepository;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     private final PersonaExtractionService personaExtractionService;
     private final PersonaService personaService;
@@ -79,30 +83,9 @@ public class ChatService {
         saveChatMessage(conversationId, "ASSISTANT", aiResponse);
 
         // 7. update memory
-        updateMemory(userId, conversationId);
+        eventPublisher.publishEvent(new ChatCompletedEvent(conversationId, userId));
 
         return new ChatResponse(conversationId, aiResponse);
-    }
-
-    private void updateMemory(String userId, UUID conversationId) {
-
-        List<ChatMessage> allMessages =
-                chatMessageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
-
-        if(!allMessages.isEmpty()) {
-            List<ChatMessage> userMessages = allMessages.stream()
-                    .filter(m -> "USER".equals(m.getRole()))
-                    .toList();
-
-            Map<String, String> personaData = personaExtractionService.extract(userMessages);
-            personaService.save(userId, personaData);
-
-            String conversationSummary = summaryExtractionService.summarize(allMessages);
-            episodicMemoryService.save(conversationId, userId, conversationSummary);
-
-            List<String> facts = semanticExtractionService.extractFacts(userMessages);
-            semanticMemoryService.save(userId, facts);
-        }
     }
 
     private List<ChatMessage> fetchRecentMessages(UUID conversationId){
