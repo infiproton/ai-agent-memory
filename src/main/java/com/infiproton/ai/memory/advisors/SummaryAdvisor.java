@@ -39,19 +39,9 @@ public class SummaryAdvisor implements CallAdvisor {
                 .map(ConversationSummary::getSummary)
                 .collect(Collectors.joining("\n"));
 
-        String currentSystemMessage = chatClientRequest.prompt().getSystemMessage().getText();
-
-        Prompt newPrompt = chatClientRequest.prompt().augmentSystemMessage(currentSystemMessage + """
-                
-                ---
-                Relevant past conversations:
-                """ + summaryText);
-
-        ChatClientRequest newRequest = chatClientRequest.mutate().prompt(newPrompt).build();
-
-
-
-        return callAdvisorChain.nextCall(newRequest);
+        return callAdvisorChain.nextCall(chatClientRequest.mutate()
+                .context("episodic", summaryText)
+                .build());
     }
 
     @Override

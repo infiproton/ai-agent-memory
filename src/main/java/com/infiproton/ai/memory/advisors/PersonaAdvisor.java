@@ -36,18 +36,9 @@ public class PersonaAdvisor implements CallAdvisor {
                 .map(e -> "- " + e.getKey() + ": " + e.getValue())
                 .collect(Collectors.joining("\n"));
 
-        String currentSystemMessage = request.prompt().getSystemMessage().getText();
-
-        Prompt newPrompt = request.prompt().augmentSystemMessage(currentSystemMessage + """
-                
-                ---
-                You MUST follow these user preferences:
-                """ + personaText);
-
-        ChatClientRequest newRequest = request.mutate().prompt(newPrompt).build();
-
-
-        return callAdvisorChain.nextCall(newRequest);
+        return callAdvisorChain.nextCall(request.mutate()
+                .context("persona", personaText)
+                .build());
     }
 
     @Override

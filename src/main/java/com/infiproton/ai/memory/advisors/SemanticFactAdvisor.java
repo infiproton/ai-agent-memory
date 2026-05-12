@@ -34,25 +34,9 @@ public class SemanticFactAdvisor implements CallAdvisor {
 
         String semanticText = String.join("\n", facts);
 
-        String currentSystemMessage = request.prompt().getSystemMessage().getText();
-
-        Prompt newPrompt = request.prompt().augmentSystemMessage(currentSystemMessage + """
-            
-            ---
-            User preferences learned over time:
-            """ + semanticText);
-
-        ChatClientRequest newRequest = request.mutate()
-                .prompt(newPrompt)
-                .build();
-
-        newPrompt.getSystemMessages().forEach(m -> {
-            System.out.println("[" + m.getMessageType() + "]");
-            System.out.println(m.getText());
-            System.out.println("----------------------------------");
-        });
-
-        return callAdvisorChain.nextCall(newRequest);
+        return callAdvisorChain.nextCall(request.mutate()
+                .context("semantic", semanticText)
+                .build());
     }
 
     @Override
